@@ -1,23 +1,12 @@
 {
-  "name": "fly-together",
+  "name": "fly-together-frontend",
+  "private": true,
   "version": "1.0.0",
-  "description": "Synchronized music listening - listen together in real-time",
-  "main": "server.js",
+  "type": "module",
   "scripts": {
-    "start": "node server.js"
+    "dev": "vite --host 0.0.0.0",
+    "build": "vite build",
+    "preview": "vite preview --host 0.0.0.0"
   },
-  "keywords": [
-    "music",
-    "sync",
-    "socket.io",
-    "real-time"
-  ],
-  "license": "MIT",
-  "dependencies": {
-    "express": "^4.18.2",
-    "multer": "^1.4.5-lts.1",
-    "node-id3": "^0.2.9",
-    "nodemon": "^3.1.14",
-    "socket.io": "^4.7.2"
-  }
+  "devDependencies": { "vite": "^7.2.0" }
 }

@@ -1,3 +1,14 @@
+import {
+  getSavedTracks,
+  removeSavedTrack,
+  selectSavedTrack,
+  toggleTrackLike,
+  uploadTrack,
+} from "./api.js";
+import { createParticleWaveform } from "./particle-waveform.js";
+import { apiUrl } from "./config.js";
+import { createRoomSocket } from "./room-socket.js";
+
 function all() {
   const audio = document.getElementById("audio");
   const fileInput = document.getElementById("fileInput");
@@ -50,15 +61,11 @@ function all() {
   let positionSyncTimer = null;
   let isSeekingBySync = false;
 
-  let audioContext = null;
-  let analyser = null;
-  let waveformInitialized = false;
   let wasPlayingBeforeHidden = false;
-  const HALO_PARTICLE_COUNT = 108;
-  const waveformData = new Uint8Array(128);
   const USER_NAME_KEY = "fly-together-display-name";
   let currentUserName = "";
   let roomEntered = false;
+  const waveform = createParticleWaveform({ audio, canvas: waveformCanvas });
 
   function storedUserName() {
     try {
@@ -113,10 +120,10 @@ function all() {
       }
       updateUserBadge(name);
       saveUserName(name);
-      initWaveform();
-      if (audioContext?.state === "suspended") {
+      waveform.initialize();
+      if (waveform.isSuspended()) {
         try {
-          await audioContext.resume();
+          await waveform.resume();
         } catch {
           if (loginError) {
             loginError.textContent =
@@ -147,7 +154,7 @@ function all() {
     setupVisibilityHandling();
     initSocket();
     refreshSavedList();
-    drawWaveform();
+    waveform.start();
   }
 
   function setupVisibilityHandling() {
@@ -155,13 +162,13 @@ function all() {
       if (document.hidden) {
         wasPlayingBeforeHidden = audio.src && !audio.paused;
       } else {
-        if (audioContext?.state === "suspended") {
-          audioContext.resume().catch(() => {});
+        if (waveform.isSuspended()) {
+          waveform.resume().catch(() => {});
         }
         if (wasPlayingBeforeHidden && audio.src && audio.paused) {
-          initWaveform();
-          if (audioContext?.state === "suspended") {
-            audioContext
+          waveform.initialize();
+          if (waveform.isSuspended()) {
+            waveform
               .resume()
               .then(() => {
                 audio.play().catch(() => {});
@@ -176,116 +183,6 @@ function all() {
         }
       }
     });
-  }
-
-  function initWaveform() {
-    if (waveformInitialized) return;
-    try {
-      const Ctx = window.AudioContext || window.webkitAudioContext;
-      if (!Ctx) return;
-      audioContext = new Ctx();
-      const source = audioContext.createMediaElementSource(audio);
-      analyser = audioContext.createAnalyser();
-      analyser.fftSize = 256;
-      analyser.smoothingTimeConstant = 0.62;
-      analyser.minDecibels = -82;
-      analyser.maxDecibels = -28;
-      source.connect(analyser);
-      analyser.connect(audioContext.destination);
-      waveformInitialized = true;
-    } catch (e) {
-      console.warn("Waveform init failed", e);
-    }
-  }
-
-  function drawWaveform(timestamp = 0) {
-    if (!waveformCanvas) {
-      requestAnimationFrame(drawWaveform);
-      return;
-    }
-    const ctx = waveformCanvas.getContext("2d");
-    if (!ctx) {
-      requestAnimationFrame(drawWaveform);
-      return;
-    }
-    const dpr = window.devicePixelRatio || 1;
-    const rect = waveformCanvas.getBoundingClientRect();
-    const w = rect.width;
-    const h = rect.height;
-    const pixelWidth = Math.round(w * dpr);
-    const pixelHeight = Math.round(h * dpr);
-    if (waveformCanvas.width !== pixelWidth || waveformCanvas.height !== pixelHeight) {
-      waveformCanvas.width = pixelWidth;
-      waveformCanvas.height = pixelHeight;
-    }
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, w, h);
-
-    const active = analyser && audio.src && !audio.paused;
-    if (active) {
-      analyser.getByteFrequencyData(waveformData);
-    }
-
-    const cx = w / 2;
-    const cy = h / 2;
-    const size = Math.min(w, h);
-    const baseRadius = size * 0.405;
-    const maxPulse = size * 0.065;
-    const motionTime = timestamp * 0.00018;
-
-    for (let i = 0; i < HALO_PARTICLE_COUNT; i++) {
-      const progress = i / HALO_PARTICLE_COUNT;
-      // These stable pseudo-random values keep the halo organic without
-      // allowing particles to jump to new positions from frame to frame.
-      const seed = Math.sin((i + 1) * 91.345) * 43758.5453;
-      const random = seed - Math.floor(seed);
-      const secondSeed = Math.sin((i + 1) * 47.123) * 23421.631;
-      const randomTwo = secondSeed - Math.floor(secondSeed);
-      const direction = i % 2 === 0 ? 1 : -1;
-      const orbitSpeed = 0.55 + random * 0.55;
-      const angle =
-        progress * Math.PI * 2 -
-        Math.PI / 2 +
-        motionTime * orbitSpeed * direction;
-      const foldedProgress = progress <= 0.5 ? progress * 2 : (1 - progress) * 2;
-      const dataIndex = Math.min(
-        waveformData.length - 1,
-        Math.floor(foldedProgress * 63),
-      );
-      const frequency = active ? waveformData[dataIndex] / 255 : 0;
-      const bassIndex = Math.min(10, Math.floor(progress * 11));
-      const bass = active ? waveformData[bassIndex] / 255 : 0;
-      const idleDrift =
-        Math.sin(timestamp * 0.0007 + i * 1.73) * (0.8 + random * 1.8);
-      const scatteredRadius = (randomTwo - 0.5) * size * 0.035;
-      const audioPush = active
-        ? Math.pow(frequency, 0.82) * maxPulse * 0.72 +
-          Math.pow(bass, 1.45) * maxPulse * 0.28
-        : 0;
-      const radius = baseRadius + scatteredRadius + idleDrift + audioPush;
-      const particleRadius =
-        0.8 +
-        random * 1.35 +
-        (active ? Math.pow(frequency, 1.35) * 2.3 : 0);
-      const isCoralAccent = i % 7 === 0 || (active && frequency > 0.68);
-      const alpha = active
-        ? Math.min(0.95, 0.3 + frequency * 0.68)
-        : 0.18 + random * 0.2;
-
-      ctx.beginPath();
-      ctx.arc(
-        cx + Math.cos(angle) * radius,
-        cy + Math.sin(angle) * radius,
-        particleRadius,
-        0,
-        Math.PI * 2,
-      );
-      ctx.fillStyle = isCoralAccent
-        ? `rgba(240, 82, 56, ${alpha})`
-        : `rgba(23, 23, 19, ${alpha})`;
-      ctx.fill();
-    }
-    requestAnimationFrame(drawWaveform);
   }
 
   function formatTime(seconds) {
@@ -338,10 +235,7 @@ function all() {
   }
 
   function setCover(coverDataUrl) {
-    if (!coverDataUrl && lastCoverObjectUrl) {
-      URL.revokeObjectURL(lastCoverObjectUrl);
-      lastCoverObjectUrl = null;
-    }
+    if (coverDataUrl?.startsWith("/")) coverDataUrl = apiUrl(coverDataUrl);
     if (coverBackdrop) {
       if (coverDataUrl) {
         coverBackdrop.style.backgroundImage = `url(${coverDataUrl})`;
@@ -376,7 +270,7 @@ function all() {
     if (nowPlayingName) nowPlayingName.textContent = displayName;
     if (nowPlayingArtist) nowPlayingArtist.textContent = displayArtist;
     setCover(coverDataUrl || null);
-    audio.src = url || "";
+    audio.src = url ? apiUrl(url) : "";
     seekBar.value = 0;
     seekBar.style.setProperty("--progress", "0%");
     currentTimeEl.textContent = "0:00";
@@ -385,8 +279,8 @@ function all() {
     if (url) {
       audio.load();
       if (autoPlay) {
-        initWaveform();
-        if (audioContext?.state === "suspended") audioContext.resume();
+        waveform.initialize();
+        waveform.resume().catch(() => {});
         audio.play().catch(() => {});
         if (socket) socket.emit("play");
       }
@@ -395,9 +289,7 @@ function all() {
 
   async function fetchSavedTracks() {
     try {
-      const res = await fetch("/api/saved");
-      const data = await res.json();
-      return data.saved || [];
+      return await getSavedTracks();
     } catch {
       return [];
     }
@@ -463,7 +355,7 @@ function all() {
         .replace(/</g, "&lt;")
         .replace(/"/g, "&quot;");
       const coverMarkup = coverUrl
-        ? `<img src="${coverUrl}" class="saved-card-cover-icon" alt="" />`
+        ? `<img src="${apiUrl(coverUrl)}" class="saved-card-cover-icon" alt="" />`
         : '<span class="saved-card-cover-fallback" aria-hidden="true">♪</span>';
       card.innerHTML = `
         <div class="saved-card-cover-wrap">
@@ -487,10 +379,7 @@ function all() {
       playBtn.addEventListener("click", async (e) => {
         e.preventDefault();
         try {
-          const r = await fetch(`/api/saved/${t.id}/set-current`, {
-            method: "POST",
-          });
-          const track = await r.json();
+          const track = await selectSavedTrack(t.id);
           const coverUrl = track?.metadata.coverUrl || null;
           const name =
             track?.metadata?.title ||
@@ -505,7 +394,7 @@ function all() {
       });
 
       const downloadLink = document.createElement("a");
-      downloadLink.href = `/api/saved/${t.id}/download`;
+      downloadLink.href = apiUrl(`/api/saved/${encodeURIComponent(t.id)}/download`);
       downloadLink.download = t.originalName || "track";
       downloadLink.className = "btn btn-saved-action btn-saved-download";
       downloadLink.title = "Download file";
@@ -520,8 +409,8 @@ function all() {
       removeBtn.innerHTML = removeIconSvg;
       removeBtn.addEventListener("click", async () => {
         try {
-          const r = await fetch(`/api/saved/${t.id}`, { method: "DELETE" });
-          if (r.ok) await refreshSavedList();
+          await removeSavedTrack(t.id);
+          await refreshSavedList();
         } catch (e) {
           console.error(e);
         }
@@ -540,13 +429,7 @@ function all() {
         }
         likeBtn.disabled = true;
         try {
-          const response = await fetch(`/api/saved/${t.id}/like`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ name: currentUserName }),
-          });
-          const result = await response.json();
-          if (!response.ok) throw new Error(result.error || "Could not update like");
+          const result = await toggleTrackLike(t.id, currentUserName);
           applyLikeState(likeBtn, result.likes);
         } catch (error) {
           console.error(error);
@@ -608,32 +491,12 @@ function all() {
   }
 
   function initSocket() {
-    if (typeof io === "undefined") {
-      setConnectionStatus(false);
-      statusText.textContent =
-        "Socket.IO not loaded — open the app at http://localhost:3000 (not file:// or another server)";
-      return;
-    }
-    const opts = {
-      reconnection: true,
-      reconnectionDelay: 1000,
-      reconnectionAttempts: 20,
-      timeout: 10000,
-      transports: ["polling", "websocket"],
-    };
-    try {
-      socket = io(opts);
-    } catch (err) {
-      console.error("Socket.IO init failed:", err);
-      setConnectionStatus(false);
-      statusText.textContent = "Connection failed (check console)";
-      return;
-    }
+    socket = createRoomSocket();
     socket.on("connect_error", (err) => {
       console.error("Socket connect_error:", err.message);
       setConnectionStatus(false);
       statusText.textContent =
-        "Connection failed — use the same URL as the server (e.g. http://localhost:3000)";
+        "Connection failed — check that the Go backend is running";
     });
 
     socket.on("connect", () => setConnectionStatus(true));
@@ -690,7 +553,7 @@ function all() {
             isSeekingBySync = false;
           }, 100);
         }
-        if (audioContext?.state === "suspended") audioContext.resume();
+        waveform.resume().catch(() => {});
         audio.play().catch(() => {});
       }
     });
@@ -741,49 +604,9 @@ function all() {
     socket.on("users-count", updateUsersCount);
     socket.on("track-liked", ({ trackId, likes }) => {
       const button = savedList?.querySelector(
-        `.btn-saved-like[data-track-id="${CSS.escape(String(trackId))}"]`,
+        `.btn-saved-like[data-track-id="${window.CSS.escape(String(trackId))}"]`,
       );
       applyLikeState(button, likes);
-    });
-  }
-
-  let lastCoverObjectUrl = null;
-
-  function toPictureMime(format) {
-    if (!format || typeof format !== "string") return "image/jpeg";
-    const f = format.toLowerCase().trim();
-    if (f === "image/jpeg" || f === "image/jpg" || f === "jpeg" || f === "jpg")
-      return "image/jpeg";
-    if (f === "image/png" || f === "png") return "image/png";
-    if (f === "image/gif" || f === "gif") return "image/gif";
-    if (f.startsWith("image/")) return f;
-    return "image/jpeg";
-  }
-
-  function extractCoverFromFile(file, onDone) {
-    if (typeof jsmediatags === "undefined") {
-      onDone(null);
-      return;
-    }
-    jsmediatags.read(file, {
-      onSuccess: (tag) => {
-        const picture = tag.tags?.picture || tag.picture;
-        if (!picture || !picture.data || !picture.data.length) {
-          onDone(null);
-          return;
-        }
-        const mime = toPictureMime(picture.format);
-        const bytes =
-          picture.data instanceof Uint8Array
-            ? picture.data
-            : new Uint8Array(picture.data);
-        const blob = new Blob([bytes], { type: mime });
-        const url = URL.createObjectURL(blob);
-        if (lastCoverObjectUrl) URL.revokeObjectURL(lastCoverObjectUrl);
-        lastCoverObjectUrl = url;
-        onDone(url);
-      },
-      onError: () => onDone(null),
     });
   }
 
@@ -791,24 +614,18 @@ function all() {
   fileInput.addEventListener("change", async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const formData = new FormData();
-    formData.append("audio", file);
     try {
-      const res = await fetch("/upload", { method: "POST", body: formData });
-      const data = await res.json();
+      const data = await uploadTrack(file);
       if (data.url) {
-        extractCoverFromFile(file, (coverDataUrl) => {
-          loadTrack(
-            data.url,
-            data.metadata?.title || data.originalName || file.name,
-            data.metadata?.artist || "Unknown artist",
-            coverDataUrl || data.metadata?.coverUrl || null,
-            true,
-          );
-        });
+        loadTrack(
+          data.url,
+          data.metadata?.title || data.originalName || file.name,
+          data.metadata?.artist || "Unknown artist",
+          data.metadata?.coverUrl || null,
+          true,
+        );
         await refreshSavedList();
       }
-      if (!res.ok) throw new Error(data.error || "Upload failed");
     } catch (err) {
       console.error(err);
       trackNameEl.textContent = "Upload failed";
@@ -821,8 +638,8 @@ function all() {
   playPauseBtn.addEventListener("click", () => {
     if (!audio.src || !socket) return;
     if (audio.paused) {
-      initWaveform();
-      if (audioContext?.state === "suspended") audioContext.resume();
+      waveform.initialize();
+      waveform.resume().catch(() => {});
       audio.play().catch(() => {});
       socket.emit("play");
     } else {
