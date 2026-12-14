@@ -1,0 +1,17 @@
+services:
+  api:
+    build: ../fly-together-server
+    environment:
+      PORT: "3001"
+      DATA_DIR: /data
+    volumes:
+      - ../fly-together-server:/data
+    restart: unless-stopped
+
+  web:
+    build: .
+    ports:
+      - "${WEB_PORT:-3000}:80"
+    depends_on:
+      - api
+    restart: unless-stopped
