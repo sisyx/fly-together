@@ -16,23 +16,56 @@
 
   <body>
     <div class="site-noise" aria-hidden="true"></div>
-    <div class="login-gate" id="loginGate" role="dialog" aria-modal="true" aria-labelledby="loginTitle" hidden>
+    <div
+      class="login-gate"
+      id="loginGate"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="loginTitle"
+      hidden
+    >
       <div class="login-card">
         <span class="login-stamp" aria-hidden="true">FT / ROOM PASS</span>
         <div class="login-mark" aria-hidden="true">
           <svg viewBox="0 0 28 28" fill="none">
-            <path d="M4 15.1 23.4 5l-7.1 18-3.2-7.6L4 15.1Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
-            <path d="m13.1 15.4 10.3-10.4" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+            <path
+              d="M4 15.1 23.4 5l-7.1 18-3.2-7.6L4 15.1Z"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linejoin="round"
+            />
+            <path
+              d="m13.1 15.4 10.3-10.4"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+            />
           </svg>
         </div>
         <p class="eyebrow"><span></span> Welcome aboard</p>
         <h2 id="loginTitle">What should we<br /><em>call you?</em></h2>
-        <p class="login-note">Your name lets friends know who’s listening and remembers the songs you like. No password needed.</p>
+        <p class="login-note">
+          Your name lets friends know who’s listening and remembers the songs
+          you like. No password needed.
+        </p>
         <form class="login-form" id="loginForm">
           <label for="displayNameInput">Your name</label>
           <div class="login-input-row">
-            <input id="displayNameInput" name="displayName" type="text" maxlength="40" autocomplete="name" placeholder="e.g. Mina" required />
-            <button type="submit" aria-label="Allow autoplay audio and enter the listening room">Allow &amp; enter <span>→</span></button>
+            <input
+              id="displayNameInput"
+              name="displayName"
+              type="text"
+              maxlength="40"
+              autocomplete="name"
+              placeholder="e.g. Mina"
+              required
+            />
+            <button
+              type="submit"
+              aria-label="Allow autoplay audio and enter the listening room"
+            >
+              Allow &amp; enter <span>→</span>
+            </button>
           </div>
           <div class="audio-consent">
             <span class="audio-consent-icon" aria-hidden="true">♫</span>
@@ -41,7 +74,9 @@
               Music may start and stay synchronized as soon as you enter.
             </span>
           </div>
-          <button class="decline-audio" id="declineAudioBtn" type="button">I don’t allow autoplay</button>
+          <button class="decline-audio" id="declineAudioBtn" type="button">
+            I don’t allow autoplay
+          </button>
           <p class="login-error" id="loginError" aria-live="polite"></p>
         </form>
       </div>
@@ -52,8 +87,18 @@
         <a class="logo" href="/" aria-label="Fly Together home">
           <span class="logo-mark" aria-hidden="true">
             <svg viewBox="0 0 28 28" fill="none">
-              <path d="M4 15.1 23.4 5l-7.1 18-3.2-7.6L4 15.1Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
-              <path d="m13.1 15.4 10.3-10.4" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+              <path
+                d="M4 15.1 23.4 5l-7.1 18-3.2-7.6L4 15.1Z"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linejoin="round"
+              />
+              <path
+                d="m13.1 15.4 10.3-10.4"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+              />
             </svg>
           </span>
           <span class="logo-copy">Fly <em>Together</em></span>
@@ -70,7 +115,12 @@
             <span class="status-text">Connecting…</span>
           </div>
           <span class="users-badge" id="usersCount">0 listeners</span>
-          <button class="user-badge" id="userBadge" type="button" title="Change your name">
+          <button
+            class="user-badge"
+            id="userBadge"
+            type="button"
+            title="Change your name"
+          >
             <span class="user-avatar" id="userAvatar">?</span>
             <span id="userName">Guest</span>
           </button>
@@ -87,57 +137,201 @@
           </div>
 
           <div class="record-stage">
-            <div class="cover-backdrop" id="coverBackdrop" aria-hidden="true"></div>
-            <canvas class="waveform-canvas" id="waveformCanvas" aria-hidden="true"></canvas>
-            <div class="cover-orbit" aria-hidden="true"><span class="orbit-icon">♫</span></div>
+            <div
+              class="cover-backdrop"
+              id="coverBackdrop"
+              aria-hidden="true"
+            ></div>
+            <canvas
+              class="waveform-canvas"
+              id="waveformCanvas"
+              aria-hidden="true"
+            ></canvas>
+            <div class="cover-orbit" aria-hidden="true">
+              <span class="orbit-icon">♫</span>
+            </div>
             <div class="now-playing-cover" id="nowPlayingCover">
-              <span class="now-playing-placeholder" id="nowPlayingPlaceholder" aria-hidden="true">
+              <span
+                class="now-playing-placeholder"
+                id="nowPlayingPlaceholder"
+                aria-hidden="true"
+              >
                 <svg viewBox="0 0 64 64" fill="none">
-                  <circle cx="32" cy="32" r="28" stroke="currentColor" stroke-width="2" />
+                  <circle
+                    cx="32"
+                    cy="32"
+                    r="28"
+                    stroke="currentColor"
+                    stroke-width="2"
+                  />
                   <circle cx="32" cy="32" r="7" fill="currentColor" />
-                  <path d="M32 4v21M60 32H39M32 60V39M4 32h21" stroke="currentColor" stroke-width="1" opacity=".45" />
+                  <path
+                    d="M32 4v21M60 32H39M32 60V39M4 32h21"
+                    stroke="currentColor"
+                    stroke-width="1"
+                    opacity=".45"
+                  />
                 </svg>
               </span>
-              <img class="now-playing-img" id="nowPlayingImg" alt="Current album artwork" hidden />
+              <img
+                class="now-playing-img"
+                id="nowPlayingImg"
+                alt="Current album artwork"
+                hidden
+              />
             </div>
             <span class="record-index">FT / 001</span>
           </div>
 
           <div class="now-playing-info">
             <p class="now-playing-name" id="nowPlayingName">No track loaded</p>
-            <p class="now-playing-artist" id="nowPlayingArtist">Choose a song from the library</p>
+            <p class="now-playing-artist" id="nowPlayingArtist">
+              Choose a song from the library
+            </p>
           </div>
         </section>
 
         <section class="saved-section" id="savedSection">
           <div class="saved-header">
             <div>
-              <p class="eyebrow"><span></span> Your collection</p>
-              <h2 class="saved-heading">Saved songs</h2>
+              <p class="eyebrow">
+                <span></span><b id="sideEyebrowLabel">Your collection</b>
+              </p>
+              <h2 class="saved-heading" id="sideHeading">Saved songs</h2>
             </div>
             <span class="library-count" id="libraryCount">00 tracks</span>
           </div>
 
-          <div class="saved-grid">
-            <label class="saved-card saved-card-add" id="uploadSection" for="fileInput">
-              <span class="saved-card-cover add-cover">
-                <svg class="saved-card-add-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
-                  <line x1="12" y1="5" x2="12" y2="19" />
-                  <line x1="5" y1="12" x2="19" y2="12" />
-                </svg>
-              </span>
-              <span class="saved-card-body">
-                <span class="saved-card-body-left">
-                  <span class="saved-card-add-label">Add a song</span>
-                  <span class="saved-item-artist">MP3, WAV, OGG or M4A</span>
-                </span>
-                <span class="add-arrow" aria-hidden="true">↗</span>
-              </span>
-              <input type="file" id="fileInput" accept=".mp3,.wav,.ogg,.m4a" class="file-input-hidden" />
-            </label>
-            <div class="saved-grid-list" id="savedList"></div>
+          <div class="side-tabs" role="tablist" aria-label="Room sidebar">
+            <button
+              class="side-tab is-active"
+              id="songsTab"
+              type="button"
+              role="tab"
+              aria-selected="true"
+              aria-controls="songsPanel"
+            >
+              Songs
+            </button>
+            <button
+              class="side-tab"
+              id="chatTab"
+              type="button"
+              role="tab"
+              aria-selected="false"
+              aria-controls="chatPanel"
+              tabindex="-1"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.7"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path
+                  d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5 8.3 8.3 0 0 1-3.2-.6L4 20l1.7-4.6A7.5 7.5 0 1 1 20 11.5Z"
+                />
+              </svg>
+              Chat <span class="chat-unread" id="chatUnread" hidden></span>
+            </button>
           </div>
-          <p class="saved-empty" id="savedEmpty">Your shelf is quiet. Add the first song to start a shared session.</p>
+
+          <div
+            class="side-panel songs-panel"
+            id="songsPanel"
+            role="tabpanel"
+            aria-labelledby="songsTab"
+          >
+            <div class="saved-grid">
+              <label
+                class="saved-card saved-card-add"
+                id="uploadSection"
+                for="fileInput"
+              >
+                <span class="saved-card-cover add-cover">
+                  <svg
+                    class="saved-card-add-icon"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.7"
+                    stroke-linecap="round"
+                    aria-hidden="true"
+                  >
+                    <line x1="12" y1="5" x2="12" y2="19" />
+                    <line x1="5" y1="12" x2="19" y2="12" />
+                  </svg>
+                </span>
+                <span class="saved-card-body">
+                  <span class="saved-card-body-left">
+                    <span class="saved-card-add-label">Add a song</span>
+                    <span class="saved-item-artist">MP3, WAV, OGG or M4A</span>
+                  </span>
+                  <span class="add-arrow" aria-hidden="true">↗</span>
+                </span>
+                <input
+                  type="file"
+                  id="fileInput"
+                  accept=".mp3,.wav,.ogg,.m4a"
+                  class="file-input-hidden"
+                />
+              </label>
+              <div class="saved-grid-list" id="savedList"></div>
+            </div>
+            <p class="saved-empty" id="savedEmpty">
+              Your shelf is quiet. Add the first song to start a shared session.
+            </p>
+          </div>
+
+          <div
+            class="side-panel chat-panel"
+            id="chatPanel"
+            role="tabpanel"
+            aria-labelledby="chatTab"
+            hidden
+          >
+            <div
+              class="chat-feed"
+              id="chatFeed"
+              role="log"
+              aria-label="Room chat"
+              aria-live="polite"
+              aria-relevant="additions"
+            >
+              <div class="chat-empty" id="chatEmpty">
+                <span class="chat-empty-mark" aria-hidden="true">✳</span>
+                <p class="chat-empty-title">Start a conversation.</p>
+                <p>Say hello to everyone listening along.</p>
+              </div>
+            </div>
+            <form class="chat-composer" id="chatForm">
+              <label class="chat-label" for="chatInput">Your message</label>
+              <div class="chat-compose-row">
+                <input
+                  id="chatInput"
+                  name="message"
+                  type="text"
+                  maxlength="500"
+                  autocomplete="off"
+                  placeholder="Say something to the room…"
+                  required
+                />
+                <button
+                  class="chat-send"
+                  id="chatSend"
+                  type="submit"
+                  aria-label="Send message"
+                  disabled
+                >
+                  ↗
+                </button>
+              </div>
+              <p class="chat-hint" id="chatHint">Connecting to the room…</p>
+            </form>
+          </div>
         </section>
       </main>
     </div>
@@ -147,28 +341,78 @@
         <div class="player-bar-track" id="trackInfo">
           <span class="player-kicker">Playing for everyone</span>
           <span class="track-name" id="trackName">No track loaded</span>
-          <span class="track-artist" id="trackArtist">Waiting for a selection</span>
+          <span class="track-artist" id="trackArtist"
+            >Waiting for a selection</span
+          >
         </div>
 
         <div class="player-bar-controls">
-          <button type="button" class="btn btn-icon" id="playPauseBtn" title="Play / Pause" aria-label="Play or pause" disabled>
-            <svg class="icon" id="playIcon" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>
-            <svg class="icon icon-hidden" id="pauseIcon" viewBox="0 0 24 24" fill="currentColor"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z" /></svg>
+          <button
+            type="button"
+            class="btn btn-icon"
+            id="playPauseBtn"
+            title="Play / Pause"
+            aria-label="Play or pause"
+            disabled
+          >
+            <svg
+              class="icon"
+              id="playIcon"
+              viewBox="0 0 24 24"
+              fill="currentColor"
+            >
+              <path d="M8 5v14l11-7z" />
+            </svg>
+            <svg
+              class="icon icon-hidden"
+              id="pauseIcon"
+              viewBox="0 0 24 24"
+              fill="currentColor"
+            >
+              <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z" />
+            </svg>
           </button>
           <div class="seek-wrap">
             <span class="time" id="currentTime">0:00</span>
-            <input type="range" class="seek" id="seekBar" min="0" max="100" value="0" step="0.1" aria-label="Track position" />
+            <input
+              type="range"
+              class="seek"
+              id="seekBar"
+              min="0"
+              max="100"
+              value="0"
+              step="0.1"
+              aria-label="Track position"
+            />
             <span class="time" id="duration">0:00</span>
           </div>
         </div>
 
         <div class="volume-wrap">
           <label class="volume-label">
-            <svg class="volume-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <svg
+              class="volume-icon"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              aria-hidden="true"
+            >
               <path d="M11 5 6.5 9H3v6h3.5l4.5 4V5Z" stroke-linejoin="round" />
-              <path d="M15 9.5a4 4 0 0 1 0 5M17.5 7a7.5 7.5 0 0 1 0 10" stroke-linecap="round" />
+              <path
+                d="M15 9.5a4 4 0 0 1 0 5M17.5 7a7.5 7.5 0 0 1 0 10"
+                stroke-linecap="round"
+              />
             </svg>
-            <input type="range" class="volume" id="volumeBar" min="0" max="100" value="100" aria-label="Volume" />
+            <input
+              type="range"
+              class="volume"
+              id="volumeBar"
+              min="0"
+              max="100"
+              value="100"
+              aria-label="Volume"
+            />
           </label>
         </div>
       </footer>

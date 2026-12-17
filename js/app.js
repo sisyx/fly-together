@@ -50,11 +50,26 @@ function all() {
   const userBadge = document.getElementById("userBadge");
   const userNameEl = document.getElementById("userName");
   const userAvatar = document.getElementById("userAvatar");
+  const sideHeading = document.getElementById("sideHeading");
+  const sideEyebrowLabel = document.getElementById("sideEyebrowLabel");
+  const songsTab = document.getElementById("songsTab");
+  const chatTab = document.getElementById("chatTab");
+  const songsPanel = document.getElementById("songsPanel");
+  const chatPanel = document.getElementById("chatPanel");
+  const chatFeed = document.getElementById("chatFeed");
+  const chatEmpty = document.getElementById("chatEmpty");
+  const chatUnread = document.getElementById("chatUnread");
+  const chatForm = document.getElementById("chatForm");
+  const chatInput = document.getElementById("chatInput");
+  const chatSend = document.getElementById("chatSend");
+  const chatHint = document.getElementById("chatHint");
 
   const POSITION_SYNC_INTERVAL_MS = 2500;
   const SEEK_SYNC_THRESHOLD = 1.5;
 
   let socket = null;
+  let isConnected = false;
+  const pendingEchoes = [];
   let isHost = false;
   let hostId = null;
   let hostRequestIds = [];
@@ -86,7 +101,8 @@ function all() {
   function updateUserBadge(name) {
     currentUserName = name;
     if (userNameEl) userNameEl.textContent = name || "Guest";
-    if (userAvatar) userAvatar.textContent = name ? name.charAt(0).toUpperCase() : "?";
+    if (userAvatar)
+      userAvatar.textContent = name ? name.charAt(0).toUpperCase() : "?";
   }
 
   function openLogin() {
@@ -114,7 +130,8 @@ function all() {
       event.preventDefault();
       const name = displayNameInput.value.trim().replace(/\s+/g, " ");
       if (name.length < 2) {
-        if (loginError) loginError.textContent = "Please enter at least two characters.";
+        if (loginError)
+          loginError.textContent = "Please enter at least two characters.";
         displayNameInput.focus();
         return;
       }
@@ -193,9 +210,116 @@ function all() {
   }
 
   function setConnectionStatus(connected) {
+    isConnected = connected;
     connectionStatus.classList.toggle("connected", connected);
     connectionStatus.classList.toggle("disconnected", !connected);
     statusText.textContent = connected ? "Connected" : "Disconnected";
+    if (chatSend) chatSend.disabled = !connected;
+    if (chatHint)
+      chatHint.textContent = connected
+        ? "Messages are shared with everyone in the room."
+        : "Reconnect to send a message.";
+  }
+
+  function showSidePanel(panel, focusTab = false) {
+    const showChat = panel === "chat";
+    songsPanel.hidden = showChat;
+    chatPanel.hidden = !showChat;
+    songsTab.classList.toggle("is-active", !showChat);
+    chatTab.classList.toggle("is-active", showChat);
+    songsTab.setAttribute("aria-selected", String(!showChat));
+    chatTab.setAttribute("aria-selected", String(showChat));
+    songsTab.tabIndex = showChat ? -1 : 0;
+    chatTab.tabIndex = showChat ? 0 : -1;
+    sideHeading.textContent = showChat ? "Room chat" : "Saved songs";
+    sideEyebrowLabel.textContent = showChat
+      ? "Room conversation"
+      : "Your collection";
+    libraryCount.hidden = showChat;
+    if (showChat) {
+      chatUnread.hidden = true;
+      requestAnimationFrame(() => {
+        chatFeed.scrollTop = chatFeed.scrollHeight;
+      });
+    }
+    if (focusTab) (showChat ? chatTab : songsTab).focus();
+  }
+
+  function addChatMessage(text, sender, own = false) {
+    const nearBottom =
+      chatFeed.scrollHeight - chatFeed.scrollTop - chatFeed.clientHeight < 80;
+    chatEmpty.hidden = true;
+    const item = document.createElement("div");
+    item.className = `chat-message${own ? " is-own" : ""}`;
+    const meta = document.createElement("div");
+    meta.className = "chat-message-meta";
+    const name = document.createElement("span");
+    name.textContent = own ? "You" : sender || "Listener";
+    const time = document.createElement("time");
+    time.textContent = new Intl.DateTimeFormat(undefined, {
+      hour: "numeric",
+      minute: "2-digit",
+    }).format(new Date());
+    meta.append(name, time);
+    const bubble = document.createElement("p");
+    bubble.className = "chat-bubble";
+    bubble.textContent = text;
+    item.append(meta, bubble);
+    chatFeed.appendChild(item);
+    if (chatFeed.querySelectorAll(".chat-message").length > 200)
+      chatFeed.querySelector(".chat-message")?.remove();
+    if (own || nearBottom)
+      requestAnimationFrame(() => {
+        chatFeed.scrollTop = chatFeed.scrollHeight;
+      });
+    if (chatPanel.hidden && !own) chatUnread.hidden = false;
+  }
+
+  function receiveChatMessage(data) {
+    const text =
+      typeof data === "string" ? data : (data?.text ?? data?.message);
+    if (typeof text !== "string" || !text.trim()) return;
+    const pendingIndex = pendingEchoes.findIndex(
+      (entry) => entry.text === text,
+    );
+    if (pendingIndex !== -1) {
+      const [pending] = pendingEchoes.splice(pendingIndex, 1);
+      window.clearTimeout(pending.timer);
+      return;
+    }
+    const sender =
+      typeof data === "object"
+        ? (data?.senderName ?? data?.sender ?? data?.name)
+        : "";
+    addChatMessage(text, typeof sender === "string" ? sender : "");
+  }
+
+  function setupChat() {
+    songsTab.addEventListener("click", () => showSidePanel("songs"));
+    chatTab.addEventListener("click", () => showSidePanel("chat"));
+    for (const tab of [songsTab, chatTab]) {
+      tab.addEventListener("keydown", (event) => {
+        if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+          event.preventDefault();
+          showSidePanel(tab === songsTab ? "chat" : "songs", true);
+        }
+      });
+    }
+    chatForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const text = chatInput.value.trim();
+      if (!text || !isConnected || !socket) return;
+      socket.emit("text-message", text);
+      addChatMessage(text, currentUserName, true);
+      chatInput.value = "";
+      const pending = { text, timer: null };
+      pending.timer = window.setTimeout(() => {
+        const index = pendingEchoes.indexOf(pending);
+        if (index !== -1) pendingEchoes.splice(index, 1);
+      }, 10000);
+      pendingEchoes.push(pending);
+      chatInput.focus();
+    });
   }
 
   function setRole(host) {
@@ -394,7 +518,9 @@ function all() {
       });
 
       const downloadLink = document.createElement("a");
-      downloadLink.href = apiUrl(`/api/saved/${encodeURIComponent(t.id)}/download`);
+      downloadLink.href = apiUrl(
+        `/api/saved/${encodeURIComponent(t.id)}/download`,
+      );
       downloadLink.download = t.originalName || "track";
       downloadLink.className = "btn btn-saved-action btn-saved-download";
       downloadLink.title = "Download file";
@@ -502,6 +628,7 @@ function all() {
     socket.on("connect", () => setConnectionStatus(true));
     socket.on("disconnect", () => setConnectionStatus(false));
     socket.on("connect_error", () => setConnectionStatus(false));
+    socket.on("text-message", receiveChatMessage);
 
     socket.on("role", (data) => {
       isHost = data.isHost;
@@ -690,6 +817,7 @@ function all() {
     volumeBar.style.setProperty("--progress", `${volumeBar.value}%`);
   });
   // Bootstrap
+  setupChat();
   setupLogin();
 }
 
