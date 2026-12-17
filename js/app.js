@@ -80,6 +80,7 @@ function all() {
   const USER_NAME_KEY = "fly-together-display-name";
   let currentUserName = "";
   let roomEntered = false;
+  const pendingUploads = new Set();
   const waveform = createParticleWaveform({ audio, canvas: waveformCanvas });
 
   function storedUserName() {
@@ -451,8 +452,9 @@ function all() {
     }
     const scrollY = window.scrollY;
     savedList.innerHTML = "";
+    for (const card of [...pendingUploads].reverse()) savedList.appendChild(card);
     if (tracks.length === 0) {
-      savedEmpty.style.display = "block";
+      savedEmpty.style.display = pendingUploads.size ? "none" : "block";
       return;
     }
     savedEmpty.style.display = "none";
@@ -741,8 +743,32 @@ function all() {
   fileInput.addEventListener("change", async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    fileInput.value = "";
+    const card = document.createElement("div");
+    card.className = "saved-card saved-card-uploading";
+    card.style.setProperty("--upload-progress", "0%");
+    card.innerHTML = `
+      <div class="saved-card-cover-wrap">
+        <div class="saved-card-cover saved-card-upload-cover" aria-hidden="true">♪</div>
+      </div>
+      <div class="saved-card-body">
+        <div class="saved-card-body-left">
+          <div class="saved-item-name"></div>
+          <div class="saved-item-artist" role="status" aria-live="polite">Uploading · 0%</div>
+        </div>
+      </div>
+    `;
+    card.querySelector(".saved-item-name").textContent = file.name;
+    const status = card.querySelector(".saved-item-artist");
+    pendingUploads.add(card);
+    savedList.prepend(card);
+    savedEmpty.style.display = "none";
     try {
-      const data = await uploadTrack(file);
+      const data = await uploadTrack(file, (fraction) => {
+        const percent = Math.min(100, Math.max(0, Math.round(fraction * 100)));
+        card.style.setProperty("--upload-progress", `${percent}%`);
+        status.textContent = percent === 100 ? "Saving song…" : `Uploading · ${percent}%`;
+      });
       if (data.url) {
         loadTrack(
           data.url,
@@ -757,8 +783,11 @@ function all() {
       console.error(err);
       trackNameEl.textContent = "Upload failed";
       if (nowPlayingName) nowPlayingName.textContent = "Upload failed";
+    } finally {
+      pendingUploads.delete(card);
+      card.remove();
+      if (!savedList.children.length) savedEmpty.style.display = "block";
     }
-    fileInput.value = "";
   });
 
   // Play / Pause (anyone can control)

@@ -925,6 +925,28 @@ body.login-open {
   background: rgba(220, 231, 109, 0.16);
 }
 
+.saved-card-uploading {
+  --upload-progress: 0%;
+  overflow: hidden;
+}
+
+.saved-card-uploading::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgba(255, 253, 247, 0.78);
+  clip-path: inset(0 0 0 var(--upload-progress));
+  pointer-events: none;
+  transition: clip-path 0.18s linear;
+}
+
+.saved-card-upload-cover {
+  background: var(--coral);
+  color: white;
+  font-family: var(--serif);
+  font-size: 1.8rem;
+}
+
 .saved-card-cover-wrap,
 .saved-card-cover {
   width: 72px;

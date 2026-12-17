@@ -14,10 +14,25 @@ export async function getSavedTracks() {
   return body.saved || [];
 }
 
-export function uploadTrack(file) {
+export function uploadTrack(file, onProgress) {
   const formData = new FormData();
   formData.append("audio", file);
-  return request("/upload", { method: "POST", body: formData });
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", apiUrl("/upload"));
+    xhr.responseType = "json";
+    xhr.upload.addEventListener("progress", (event) => {
+      if (event.lengthComputable) onProgress?.(event.loaded / event.total);
+    });
+    xhr.addEventListener("load", () => {
+      const body = xhr.response;
+      if (xhr.status >= 200 && xhr.status < 300) resolve(body);
+      else reject(new Error(body?.error || `Request failed with status ${xhr.status}`));
+    });
+    xhr.addEventListener("error", () => reject(new Error("Upload failed")));
+    xhr.addEventListener("abort", () => reject(new Error("Upload cancelled")));
+    xhr.send(formData);
+  });
 }
 
 export function selectSavedTrack(id) {
