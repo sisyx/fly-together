@@ -413,13 +413,9 @@ body.login-open {
 
 .now-playing {
   min-width: 0;
-  padding: clamp(2rem, 4vw, 4.5rem);
   position: relative;
   display: grid;
-  grid-template-columns: minmax(190px, 0.72fr) minmax(260px, 1fr);
-  grid-template-rows: 1fr auto;
-  align-items: center;
-  column-gap: clamp(2rem, 5vw, 6rem);
+  place-items: center;
   overflow: hidden;
 }
 
@@ -608,11 +604,9 @@ body.login-open {
 }
 
 .now-playing-info {
-  grid-column: 2;
-  align-self: end;
   min-width: 0;
-  padding-top: 1rem;
-  text-align: center;
+  width: 100%;
+  text-align: left;
 }
 
 .now-playing-name {
@@ -678,59 +672,49 @@ body.login-open {
 }
 
 .library-count[hidden],
-.chat-unread[hidden],
 .chat-empty[hidden],
+.room-launcher[hidden],
 .side-panel[hidden] {
   display: none;
 }
 
-.side-tabs {
-  flex: 0 0 auto;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.4rem;
-  margin-bottom: 1.4rem;
-  padding: 0.3rem;
-  border: 1px solid var(--line);
-  background: var(--paper);
+.floating-room {
+  position: absolute;
+  z-index: 10;
+  inset: 0;
+  display: flex;
+  min-height: 0;
 }
 
-.side-tab {
-  min-height: 42px;
-  border: 0;
-  display: flex;
+.room-launcher {
+  min-height: 46px;
+  padding: 0.65rem 0.95rem;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  background: transparent;
-  color: var(--muted);
-  cursor: pointer;
-  font-size: 0.68rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  transition: background 0.28s ease, color 0.28s ease, box-shadow 0.28s ease, transform 0.28s ease;
-}
-
-.side-tab svg {
-  width: 16px;
-  height: 16px;
-}
-
-.side-tab:hover { color: var(--ink); }
-.side-tab.is-active {
+  border: 1px solid var(--ink);
   background: var(--acid);
   color: var(--ink);
-  box-shadow: 2px 2px 0 var(--ink);
-  transform: translate(-1px, -1px);
+  box-shadow: 3px 3px 0 var(--ink);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 700;
+  white-space: nowrap;
 }
 
-.chat-unread {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--coral);
-  box-shadow: 0 0 0 3px rgba(240, 82, 56, 0.13);
+.room-launcher:disabled { opacity: 0.55; cursor: not-allowed; }
+.voice-launcher { background: var(--coral); color: white; }
+.voice-launcher.is-on { background: var(--acid); color: var(--ink); }
+.voice-launcher:not(.is-on):hover:not(:disabled) { background: var(--coral-dark); color: white; }
+
+.voice-floating-status {
+  max-width: 100%;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.68rem;
+  line-height: 1.4;
 }
 
 .side-panel {
@@ -744,13 +728,55 @@ body.login-open {
 .chat-panel {
   display: flex;
   flex-direction: column;
-  border-top: 1px solid var(--line);
 }
+
+.floating-chat {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  flex: 1;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.floating-chat-header {
+  flex: 0 0 auto;
+  padding: clamp(1rem, 2vw, 1.5rem);
+}
+
+.voice-card {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem;
+  padding: 0.8rem clamp(1rem, 2vw, 1.5rem);
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+.voice-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.4rem; }
+.voice-actions button {
+  min-height: 34px;
+  padding: 0.4rem 0.6rem;
+  border: 1px solid var(--ink);
+  background: var(--acid);
+  color: var(--ink);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.62rem;
+  font-weight: 700;
+}
+.voice-actions button:hover:not(:disabled) { background: var(--panel); }
+.voice-actions button:disabled { opacity: 0.5; cursor: not-allowed; }
+.voice-actions button[hidden] { display: none; }
 
 .chat-feed {
   min-height: 0;
   flex: 1;
-  padding: 1.2rem 0.3rem 1rem 0;
+  padding: 1.2rem clamp(1rem, 2vw, 1.5rem) 1rem;
   overflow-y: auto;
   scrollbar-width: thin;
   scrollbar-color: var(--line) transparent;
@@ -837,7 +863,7 @@ body.login-open {
 
 .chat-composer {
   flex: 0 0 auto;
-  padding-top: 1rem;
+  padding: 1rem clamp(1rem, 2vw, 1.5rem);
   border-top: 1px solid var(--line);
 }
 
@@ -1345,7 +1371,8 @@ body.login-open {
 
 .connection-status:focus-visible,
 .btn:focus-visible,
-.side-tab:focus-visible,
+.room-launcher:focus-visible,
+.voice-actions button:focus-visible,
 .chat-send:focus-visible,
 .saved-card-add:focus-within,
 .btn-saved-action:focus-visible,
@@ -1387,9 +1414,7 @@ input:focus-visible {
   }
 
   .now-playing {
-    padding: 2.5rem;
-    grid-template-columns: 0.75fr 1fr;
-    column-gap: 2rem;
+    padding: 0;
   }
 
   .record-stage {
@@ -1426,9 +1451,9 @@ input:focus-visible {
   }
 
   .now-playing {
-    min-height: 610px;
-    padding: 3rem clamp(1.25rem, 6vw, 3rem);
-    grid-template-columns: 0.78fr 1fr;
+    height: calc(100dvh - 64px - var(--player-height));
+    min-height: 580px;
+    padding: 0;
   }
 
   .now-playing::after {
@@ -1443,6 +1468,17 @@ input:focus-visible {
     width: min(48vw, 355px);
   }
 
+  .now-playing.is-playing .cover-backdrop {
+    animation: none;
+  }
+
+  .status-dot,
+  .side-panel,
+  .floating-chat,
+  .chat-message {
+    animation: none;
+  }
+
   .saved-section {
     min-height: 500px;
     padding: 3rem clamp(1.25rem, 6vw, 3rem) calc(var(--player-height) + 1.5rem);
@@ -1451,12 +1487,6 @@ input:focus-visible {
   }
 
   .songs-panel { overflow: visible; }
-
-  .chat-panel {
-    height: min(70vh, 600px);
-    min-height: 420px;
-    flex: none;
-  }
 
   .saved-card {
     grid-template-columns: 82px minmax(0, 1fr);
@@ -1530,39 +1560,21 @@ input:focus-visible {
   }
 
   .now-playing {
-    min-height: 650px;
-    padding: 2.4rem 1.25rem 3rem;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    gap: 2.2rem;
-  }
-
-  .hero-copy {
-    width: 100%;
-    align-self: start;
-  }
-
-  .hero-copy h1 {
-    font-size: clamp(3.6rem, 18vw, 5.4rem);
-  }
-
-  .hero-note {
-    display: none;
-  }
-
-  .record-stage {
-    width: min(76vw, 330px);
-  }
-
-  .now-playing-info {
-    width: 100%;
+    height: calc(100dvh - 60px - var(--player-height));
+    min-height: 580px;
     padding: 0;
   }
 
-  .now-playing-name {
-    font-size: 1.45rem;
+  .record-stage {
+    width: min(68vw, 280px);
   }
+
+  .now-playing-name {
+    font-size: 1.05rem;
+  }
+
+  .voice-card { gap: 0.5rem; }
+  .voice-actions button { min-height: 32px; }
 
   .saved-section {
     padding: 2.5rem 1.25rem calc(var(--player-height) + 1.5rem);

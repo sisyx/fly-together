@@ -20,6 +20,8 @@ export function createRoomSocket() {
       try {
         const message = JSON.parse(data);
         if (typeof message.event === "string") notify(message.event, message.data);
+        // Voice signaling may arrive as a top-level { type, sdp } message.
+        else if (typeof message.type === "string") notify(message.type, message);
       } catch (error) {
         console.error("Invalid room message", error);
       }

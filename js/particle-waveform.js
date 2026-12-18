@@ -126,5 +126,12 @@ export function createParticleWaveform({ audio, canvas }) {
     if (animationFrame === null) animationFrame = requestAnimationFrame(draw);
   }
 
-  return { initialize, isSuspended, resume, start };
+  function stop() {
+    if (animationFrame !== null) cancelAnimationFrame(animationFrame);
+    animationFrame = null;
+    const context = canvas?.getContext("2d");
+    if (context) context.clearRect(0, 0, canvas.width, canvas.height);
+  }
+
+  return { initialize, isSuspended, resume, start, stop };
 }

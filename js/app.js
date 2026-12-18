@@ -8,6 +8,7 @@ import {
 import { createParticleWaveform } from "./particle-waveform.js";
 import { apiUrl } from "./config.js";
 import { createRoomSocket } from "./room-socket.js";
+import { createVoiceChat } from "./voice-chat.js";
 
 function all() {
   const audio = document.getElementById("audio");
@@ -50,24 +51,25 @@ function all() {
   const userBadge = document.getElementById("userBadge");
   const userNameEl = document.getElementById("userName");
   const userAvatar = document.getElementById("userAvatar");
-  const sideHeading = document.getElementById("sideHeading");
-  const sideEyebrowLabel = document.getElementById("sideEyebrowLabel");
-  const songsTab = document.getElementById("songsTab");
-  const chatTab = document.getElementById("chatTab");
-  const songsPanel = document.getElementById("songsPanel");
-  const chatPanel = document.getElementById("chatPanel");
   const chatFeed = document.getElementById("chatFeed");
   const chatEmpty = document.getElementById("chatEmpty");
-  const chatUnread = document.getElementById("chatUnread");
   const chatForm = document.getElementById("chatForm");
   const chatInput = document.getElementById("chatInput");
   const chatSend = document.getElementById("chatSend");
   const chatHint = document.getElementById("chatHint");
+  const voiceAudio = document.getElementById("voiceAudio");
+  const voiceJoin = document.getElementById("voiceJoin");
+  const voiceMute = document.getElementById("voiceMute");
+  const voicePlay = document.getElementById("voicePlay");
+  const voiceLeave = document.getElementById("voiceLeave");
+  const voiceStatus = document.getElementById("voiceStatus");
 
   const POSITION_SYNC_INTERVAL_MS = 2500;
   const SEEK_SYNC_THRESHOLD = 1.5;
 
   let socket = null;
+  let voice = null;
+  let voiceAvailable = false;
   let isConnected = false;
   const pendingEchoes = [];
   let isHost = false;
@@ -172,7 +174,13 @@ function all() {
     setupVisibilityHandling();
     initSocket();
     refreshSavedList();
-    waveform.start();
+    const mobileLayout = window.matchMedia("(max-width: 820px)");
+    const syncWaveformMotion = () => {
+      if (mobileLayout.matches) waveform.stop();
+      else waveform.start();
+    };
+    mobileLayout.addEventListener("change", syncWaveformMotion);
+    syncWaveformMotion();
   }
 
   function setupVisibilityHandling() {
@@ -216,34 +224,11 @@ function all() {
     connectionStatus.classList.toggle("disconnected", !connected);
     statusText.textContent = connected ? "Connected" : "Disconnected";
     if (chatSend) chatSend.disabled = !connected;
+    if (voiceJoin) voiceJoin.disabled = !connected || !voiceAvailable;
     if (chatHint)
       chatHint.textContent = connected
         ? "Messages are shared with everyone in the room."
         : "Reconnect to send a message.";
-  }
-
-  function showSidePanel(panel, focusTab = false) {
-    const showChat = panel === "chat";
-    songsPanel.hidden = showChat;
-    chatPanel.hidden = !showChat;
-    songsTab.classList.toggle("is-active", !showChat);
-    chatTab.classList.toggle("is-active", showChat);
-    songsTab.setAttribute("aria-selected", String(!showChat));
-    chatTab.setAttribute("aria-selected", String(showChat));
-    songsTab.tabIndex = showChat ? -1 : 0;
-    chatTab.tabIndex = showChat ? 0 : -1;
-    sideHeading.textContent = showChat ? "Room chat" : "Saved songs";
-    sideEyebrowLabel.textContent = showChat
-      ? "Room conversation"
-      : "Your collection";
-    libraryCount.hidden = showChat;
-    if (showChat) {
-      chatUnread.hidden = true;
-      requestAnimationFrame(() => {
-        chatFeed.scrollTop = chatFeed.scrollHeight;
-      });
-    }
-    if (focusTab) (showChat ? chatTab : songsTab).focus();
   }
 
   function addChatMessage(text, sender, own = false) {
@@ -273,7 +258,6 @@ function all() {
       requestAnimationFrame(() => {
         chatFeed.scrollTop = chatFeed.scrollHeight;
       });
-    if (chatPanel.hidden && !own) chatUnread.hidden = false;
   }
 
   function receiveChatMessage(data) {
@@ -296,16 +280,6 @@ function all() {
   }
 
   function setupChat() {
-    songsTab.addEventListener("click", () => showSidePanel("songs"));
-    chatTab.addEventListener("click", () => showSidePanel("chat"));
-    for (const tab of [songsTab, chatTab]) {
-      tab.addEventListener("keydown", (event) => {
-        if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
-          event.preventDefault();
-          showSidePanel(tab === songsTab ? "chat" : "songs", true);
-        }
-      });
-    }
     chatForm.addEventListener("submit", (event) => {
       event.preventDefault();
       const text = chatInput.value.trim();
@@ -620,6 +594,23 @@ function all() {
 
   function initSocket() {
     socket = createRoomSocket();
+    voice = createVoiceChat({
+      socket,
+      audio: voiceAudio,
+      onChange: ({ joined, muted, status, playbackBlocked, available, micReady }) => {
+        voiceAvailable = available;
+        voiceStatus.textContent = status;
+        voiceJoin.hidden = joined;
+        voiceJoin.disabled = !isConnected || !available;
+        voiceMute.hidden = !joined;
+        voiceMute.disabled = !micReady;
+        voicePlay.hidden = !joined || !playbackBlocked;
+        voiceLeave.hidden = !joined;
+        voiceMute.textContent = muted ? "Mic off" : "Mic on";
+        voiceMute.setAttribute("aria-pressed", String(!muted));
+        voiceMute.classList.toggle("is-on", !muted);
+      },
+    });
     socket.on("connect_error", (err) => {
       console.error("Socket connect_error:", err.message);
       setConnectionStatus(false);
@@ -846,6 +837,10 @@ function all() {
     volumeBar.style.setProperty("--progress", `${volumeBar.value}%`);
   });
   // Bootstrap
+  voiceJoin.addEventListener("click", () => voice?.join());
+  voiceMute.addEventListener("click", () => voice?.toggleMute());
+  voicePlay.addEventListener("click", () => voice?.resumePlayback());
+  voiceLeave.addEventListener("click", () => voice?.leave());
   setupChat();
   setupLogin();
 }

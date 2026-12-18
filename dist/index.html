@@ -11,8 +11,8 @@
       href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Manrope:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
-    <script type="module" crossorigin src="/assets/index-CJRnnX2i.js"></script>
-    <link rel="stylesheet" crossorigin href="/assets/index-BByGQr7F.css">
+    <script type="module" crossorigin src="/assets/index-DPzGdSvP.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-BwaulkXF.css">
   </head>
 
   <body>
@@ -131,12 +131,6 @@
 
       <main class="main">
         <section class="now-playing" id="nowPlayingSection">
-          <div class="hero-copy">
-            <p class="eyebrow"><span></span> Now in the air</p>
-            <h1>One room.<br /><em>One rhythm.</em></h1>
-            <p class="hero-note">Whatever plays here, plays for everyone.</p>
-          </div>
-
           <div class="record-stage">
             <div
               class="cover-backdrop"
@@ -184,89 +178,104 @@
             <span class="record-index">FT / 001</span>
           </div>
 
-          <div class="now-playing-info">
-            <p class="now-playing-name" id="nowPlayingName">No track loaded</p>
-            <p class="now-playing-artist" id="nowPlayingArtist">
-              Choose a song from the library
-            </p>
+          <div class="floating-room">
+            <section
+              class="chat-panel floating-chat"
+              id="chatPanel"
+              aria-label="Chat"
+            >
+              <div class="floating-chat-header">
+                <div class="now-playing-info">
+                  <p class="now-playing-name" id="nowPlayingName">No track loaded</p>
+                  <p class="now-playing-artist" id="nowPlayingArtist">Choose a song from the library</p>
+                </div>
+              </div>
+              <div class="voice-card" aria-label="Room voice chat">
+                <p class="voice-floating-status" id="voiceStatus" role="status" aria-live="polite">Voice is off</p>
+                <div class="voice-actions">
+                  <button class="room-launcher voice-launcher" id="voiceJoin" type="button" disabled>Join voice</button>
+                  <button class="room-launcher voice-launcher is-on" id="voiceMute" type="button" aria-pressed="false" hidden>Mic on</button>
+                  <button id="voicePlay" type="button" hidden>Play voice</button>
+                  <button id="voiceLeave" type="button" hidden>Leave voice</button>
+                </div>
+              </div>
+              <div
+                class="chat-feed"
+                id="chatFeed"
+                role="log"
+                aria-label="Messages"
+                aria-live="polite"
+                aria-relevant="additions"
+              >
+                <div class="chat-empty" id="chatEmpty">
+                  <span class="chat-empty-mark" aria-hidden="true">✳</span>
+                  <p class="chat-empty-title">Start a conversation.</p>
+                  <p>Say hello to everyone listening along.</p>
+                </div>
+              </div>
+              <form class="chat-composer" id="chatForm">
+                <label class="chat-label" for="chatInput">Your message</label>
+                <div class="chat-compose-row">
+                  <input id="chatInput" name="message" type="text" maxlength="500" autocomplete="off" placeholder="Say something to the room…" required />
+                  <button class="chat-send" id="chatSend" type="submit" aria-label="Send message" disabled>↗</button>
+                </div>
+                <p class="chat-hint" id="chatHint">Connecting to the room…</p>
+              </form>
+            </section>
           </div>
         </section>
 
         <section class="saved-section" id="savedSection">
           <div class="saved-header">
             <div>
-              <p class="eyebrow"><span></span><b id="sideEyebrowLabel">Your collection</b></p>
+              <p class="eyebrow">
+                <span></span><b id="sideEyebrowLabel">Your collection</b>
+              </p>
               <h2 class="saved-heading" id="sideHeading">Saved songs</h2>
             </div>
             <span class="library-count" id="libraryCount">00 tracks</span>
           </div>
 
-          <div class="side-tabs" role="tablist" aria-label="Room sidebar">
-            <button class="side-tab is-active" id="songsTab" type="button" role="tab" aria-selected="true" aria-controls="songsPanel">Songs</button>
-            <button class="side-tab" id="chatTab" type="button" role="tab" aria-selected="false" aria-controls="chatPanel" tabindex="-1">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5 8.3 8.3 0 0 1-3.2-.6L4 20l1.7-4.6A7.5 7.5 0 1 1 20 11.5Z" /></svg>
-              Chat <span class="chat-unread" id="chatUnread" hidden></span>
-            </button>
-          </div>
-
-          <div class="side-panel songs-panel" id="songsPanel" role="tabpanel" aria-labelledby="songsTab">
-          <div class="saved-grid">
-            <label
-              class="saved-card saved-card-add"
-              id="uploadSection"
-              for="fileInput"
-            >
-              <span class="saved-card-cover add-cover">
-                <svg
-                  class="saved-card-add-icon"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1.7"
-                  stroke-linecap="round"
-                  aria-hidden="true"
-                >
-                  <line x1="12" y1="5" x2="12" y2="19" />
-                  <line x1="5" y1="12" x2="19" y2="12" />
-                </svg>
-              </span>
-              <span class="saved-card-body">
-                <span class="saved-card-body-left">
-                  <span class="saved-card-add-label">Add a song</span>
-                  <span class="saved-item-artist">MP3, WAV, OGG or M4A</span>
+          <div class="side-panel songs-panel" id="songsPanel">
+            <div class="saved-grid">
+              <label
+                class="saved-card saved-card-add"
+                id="uploadSection"
+                for="fileInput"
+              >
+                <span class="saved-card-cover add-cover">
+                  <svg
+                    class="saved-card-add-icon"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.7"
+                    stroke-linecap="round"
+                    aria-hidden="true"
+                  >
+                    <line x1="12" y1="5" x2="12" y2="19" />
+                    <line x1="5" y1="12" x2="19" y2="12" />
+                  </svg>
                 </span>
-                <span class="add-arrow" aria-hidden="true">↗</span>
-              </span>
-              <input
-                type="file"
-                id="fileInput"
-                accept=".mp3,.wav,.ogg,.m4a"
-                class="file-input-hidden"
-              />
-            </label>
-            <div class="saved-grid-list" id="savedList"></div>
-          </div>
-          <p class="saved-empty" id="savedEmpty">
-            Your shelf is quiet. Add the first song to start a shared session.
-          </p>
-          </div>
-
-          <div class="side-panel chat-panel" id="chatPanel" role="tabpanel" aria-labelledby="chatTab" hidden>
-            <div class="chat-feed" id="chatFeed" role="log" aria-label="Room chat" aria-live="polite" aria-relevant="additions">
-              <div class="chat-empty" id="chatEmpty">
-                <span class="chat-empty-mark" aria-hidden="true">✳</span>
-                <p class="chat-empty-title">Start a conversation.</p>
-                <p>Say hello to everyone listening along.</p>
-              </div>
+                <span class="saved-card-body">
+                  <span class="saved-card-body-left">
+                    <span class="saved-card-add-label">Add a song</span>
+                    <span class="saved-item-artist">MP3, WAV, OGG or M4A</span>
+                  </span>
+                  <span class="add-arrow" aria-hidden="true">↗</span>
+                </span>
+                <input
+                  type="file"
+                  id="fileInput"
+                  accept=".mp3,.wav,.ogg,.m4a"
+                  class="file-input-hidden"
+                />
+              </label>
+              <div class="saved-grid-list" id="savedList"></div>
             </div>
-            <form class="chat-composer" id="chatForm">
-              <label class="chat-label" for="chatInput">Your message</label>
-              <div class="chat-compose-row">
-                <input id="chatInput" name="message" type="text" maxlength="500" autocomplete="off" placeholder="Say something to the room…" required />
-                <button class="chat-send" id="chatSend" type="submit" aria-label="Send message" disabled>↗</button>
-              </div>
-              <p class="chat-hint" id="chatHint">Connecting to the room…</p>
-            </form>
+            <p class="saved-empty" id="savedEmpty">
+              Your shelf is quiet. Add the first song to start a shared session.
+            </p>
           </div>
         </section>
       </main>
@@ -355,5 +364,6 @@
     </div>
 
     <audio id="audio" preload="auto" playsinline></audio>
+    <audio id="voiceAudio" autoplay playsinline></audio>
   </body>
 </html>
