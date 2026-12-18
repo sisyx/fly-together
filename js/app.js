@@ -425,10 +425,12 @@ function all() {
       libraryCount.textContent = `${String(count).padStart(2, "0")} ${count === 1 ? "track" : "tracks"}`;
     }
     const scrollY = window.scrollY;
-    savedList.innerHTML = "";
-    for (const card of [...pendingUploads].reverse()) savedList.appendChild(card);
+    const cards = document.createDocumentFragment();
+    for (const card of [...pendingUploads].reverse()) cards.appendChild(card);
     if (tracks.length === 0) {
+      savedList.replaceChildren(cards);
       savedEmpty.style.display = pendingUploads.size ? "none" : "block";
+      if (window.scrollY !== scrollY) window.scrollTo(0, scrollY);
       return;
     }
     savedEmpty.style.display = "none";
@@ -455,7 +457,7 @@ function all() {
         .replace(/</g, "&lt;")
         .replace(/"/g, "&quot;");
       const coverMarkup = coverUrl
-        ? `<img src="${apiUrl(coverUrl)}" class="saved-card-cover-icon" alt="" />`
+        ? `<img src="${apiUrl(coverUrl)}" class="saved-card-cover-icon" alt="" loading="lazy" decoding="async" />`
         : '<span class="saved-card-cover-fallback" aria-hidden="true">♪</span>';
       card.innerHTML = `
         <div class="saved-card-cover-wrap">
@@ -543,11 +545,10 @@ function all() {
       actions.appendChild(likeBtn);
       actions.appendChild(downloadLink);
       actions.appendChild(removeBtn);
-      savedList.appendChild(card);
+      cards.appendChild(card);
     });
-    requestAnimationFrame(() => {
-      window.scrollTo(0, scrollY);
-    });
+    savedList.replaceChildren(cards);
+    if (window.scrollY !== scrollY) window.scrollTo(0, scrollY);
   }
 
   async function refreshSavedList() {
@@ -597,7 +598,14 @@ function all() {
     voice = createVoiceChat({
       socket,
       audio: voiceAudio,
-      onChange: ({ joined, muted, status, playbackBlocked, available, micReady }) => {
+      onChange: ({
+        joined,
+        muted,
+        status,
+        playbackBlocked,
+        available,
+        micReady,
+      }) => {
         voiceAvailable = available;
         voiceStatus.textContent = status;
         voiceJoin.hidden = joined;
@@ -758,7 +766,8 @@ function all() {
       const data = await uploadTrack(file, (fraction) => {
         const percent = Math.min(100, Math.max(0, Math.round(fraction * 100)));
         card.style.setProperty("--upload-progress", `${percent}%`);
-        status.textContent = percent === 100 ? "Saving song…" : `Uploading · ${percent}%`;
+        status.textContent =
+          percent === 100 ? "Saving song…" : `Uploading · ${percent}%`;
       });
       if (data.url) {
         loadTrack(

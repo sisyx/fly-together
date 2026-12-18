@@ -1451,9 +1451,13 @@ input:focus-visible {
   }
 
   .now-playing {
-    height: calc(100dvh - 64px - var(--player-height));
+    height: calc(100svh - 64px - var(--player-height));
     min-height: 580px;
     padding: 0;
+  }
+
+  .site-noise {
+    display: none;
   }
 
   .now-playing::after {
@@ -1490,6 +1494,8 @@ input:focus-visible {
 
   .saved-card {
     grid-template-columns: 82px minmax(0, 1fr);
+    content-visibility: auto;
+    contain-intrinsic-size: auto 110px;
   }
 
   .saved-card-cover-wrap,
@@ -1560,7 +1566,7 @@ input:focus-visible {
   }
 
   .now-playing {
-    height: calc(100dvh - 60px - var(--player-height));
+    height: calc(100svh - 60px - var(--player-height));
     min-height: 580px;
     padding: 0;
   }
@@ -1587,6 +1593,7 @@ input:focus-visible {
   .saved-card {
     grid-template-columns: 66px minmax(0, 1fr);
     gap: 0.8rem;
+    contain-intrinsic-size: auto 95px;
   }
 
   .saved-card-cover-wrap,
